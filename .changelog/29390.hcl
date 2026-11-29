@@ -1,0 +1,3 @@
+change "resource-fix" {
+  body = "`azurerm_stream_analytics_output_eventhub` - fix a mismatched type error when importing an output that uses the Event Hub V2 data source"
+}
