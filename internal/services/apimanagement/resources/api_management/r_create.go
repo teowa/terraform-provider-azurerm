@@ -226,7 +226,7 @@ func resourceApiManagementServiceCreate(d *pluginsdk.ResourceData, meta any) err
 			}
 			apiId, err := api.ParseApiID(pointer.From(contract.Id))
 			if err != nil {
-				return fmt.Errorf("parsing API ID: %+v", err)
+				return err
 			}
 			if delResp, err := apiClient.Delete(ctx, *apiId, api.DeleteOperationOptions{DeleteRevisions: pointer.To(true)}); err != nil {
 				if !response.WasNotFound(delResp.HttpResponse) {
@@ -248,7 +248,7 @@ func resourceApiManagementServiceCreate(d *pluginsdk.ResourceData, meta any) err
 			}
 			productId, err := product.ParseProductID(pointer.From(contract.Id))
 			if err != nil {
-				return fmt.Errorf("parsing product ID: %+v", err)
+				return err
 			}
 			if delResp, err := productsClient.Delete(ctx, *productId, product.DeleteOperationOptions{DeleteSubscriptions: pointer.To(true)}); err != nil {
 				if !response.WasNotFound(delResp.HttpResponse) {
@@ -274,7 +274,7 @@ func resourceApiManagementServiceCreate(d *pluginsdk.ResourceData, meta any) err
 
 	signUpSettingsRaw := d.Get("sign_up").([]any)
 	if (sku.Name == apimanagementservice.SkuTypeConsumption || strings.Contains(string(sku.Name), "V2")) && len(signUpSettingsRaw) > 0 {
-		return fmt.Errorf("`sign_up` is not supported for sku tiers `Consumption` and `V2`")
+		return errors.New("`sign_up` is not supported for sku tiers `Consumption` and `V2`")
 	}
 	if sku.Name != apimanagementservice.SkuTypeConsumption && !strings.Contains(string(sku.Name), "V2") {
 		signUpSettingServiceId := signupsettings.NewServiceID(subscriptionId, id.ResourceGroupName, id.ServiceName)
@@ -287,7 +287,7 @@ func resourceApiManagementServiceCreate(d *pluginsdk.ResourceData, meta any) err
 
 	delegationSettingsRaw := d.Get("delegation").([]any)
 	if (sku.Name == apimanagementservice.SkuTypeConsumption || strings.Contains(string(sku.Name), "V2")) && len(delegationSettingsRaw) > 0 {
-		return fmt.Errorf("`delegation` is not supported for sku tiers `Consumption` and `V2`")
+		return errors.New("`delegation` is not supported for sku tiers `Consumption` and `V2`")
 	}
 	if sku.Name != apimanagementservice.SkuTypeConsumption && !strings.Contains(string(sku.Name), "V2") && len(delegationSettingsRaw) > 0 {
 		delegationSettingServiceId := delegationsettings.NewServiceID(subscriptionId, id.ResourceGroupName, id.ServiceName)
@@ -301,7 +301,7 @@ func resourceApiManagementServiceCreate(d *pluginsdk.ResourceData, meta any) err
 	if !features.SixPointOh() {
 		tenantAccessRaw := d.Get("tenant_access").([]any)
 		if (sku.Name == apimanagementservice.SkuTypeConsumption || strings.Contains(string(sku.Name), "V2")) && len(tenantAccessRaw) > 0 {
-			return fmt.Errorf("`tenant_access` is not supported for sku tiers `Consumption` and `V2`")
+			return errors.New("`tenant_access` is not supported for sku tiers `Consumption` and `V2`")
 		}
 		if sku.Name != apimanagementservice.SkuTypeConsumption && !strings.Contains(string(sku.Name), "V2") && d.HasChange("tenant_access") {
 			tenantAccessServiceId := tenantaccess.NewAccessID(subscriptionId, id.ResourceGroupName, id.ServiceName, "access")
