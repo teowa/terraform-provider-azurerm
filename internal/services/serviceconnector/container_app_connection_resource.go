@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-provider-azurerm/helpers/azure"
 	"github.com/hashicorp/terraform-provider-azurerm/internal/sdk"
+	"github.com/hashicorp/terraform-provider-azurerm/internal/services/serviceconnector/helpers"
 	"github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk"
 	"github.com/hashicorp/terraform-provider-azurerm/internal/tf/validation"
 )
@@ -32,14 +33,14 @@ var (
 type ContainerAppConnectorResource struct{}
 
 type ContainerAppConnectorResourceModel struct {
-	Name             string             `tfschema:"name"`
-	ContainerAppId   string             `tfschema:"container_app_id"`
-	TargetResourceId string             `tfschema:"target_resource_id"`
-	ClientType       string             `tfschema:"client_type"`
-	AuthInfo         []AuthInfoModel    `tfschema:"authentication"`
-	VnetSolution     string             `tfschema:"vnet_solution"`
-	SecretStore      []SecretStoreModel `tfschema:"secret_store"`
-	Scope            string             `tfschema:"scope"`
+	Name             string                     `tfschema:"name"`
+	ContainerAppId   string                     `tfschema:"container_app_id"`
+	TargetResourceId string                     `tfschema:"target_resource_id"`
+	ClientType       string                     `tfschema:"client_type"`
+	AuthInfo         []helpers.AuthInfoModel    `tfschema:"authentication"`
+	VnetSolution     string                     `tfschema:"vnet_solution"`
+	SecretStore      []helpers.SecretStoreModel `tfschema:"secret_store"`
+	Scope            string                     `tfschema:"scope"`
 }
 
 // Expand the SDK's scope segment so identity includes the Container App, not just the connection name.
@@ -95,7 +96,7 @@ func (r ContainerAppConnectorResource) Arguments() map[string]*schema.Schema {
 			}, false),
 		},
 
-		"secret_store": secretStoreSchema(),
+		"secret_store": helpers.SecretStoreSchema(),
 
 		"vnet_solution": {
 			Type:         pluginsdk.TypeString,
@@ -103,7 +104,7 @@ func (r ContainerAppConnectorResource) Arguments() map[string]*schema.Schema {
 			ValidateFunc: validation.StringInSlice(servicelinker.PossibleValuesForVNetSolutionType(), false),
 		},
 
-		"authentication": authInfoSchema(),
+		"authentication": helpers.AuthInfoSchema(),
 	}
 }
 
@@ -144,7 +145,7 @@ func (r ContainerAppConnectorResource) Create() sdk.ResourceFunc {
 				return metadata.ResourceRequiresImport(r.ResourceType(), id)
 			}
 
-			authInfo, err := expandServiceConnectorAuthInfoForCreate(model.AuthInfo)
+			authInfo, err := helpers.ExpandServiceConnectorAuthInfoForCreate(model.AuthInfo)
 			if err != nil {
 				return fmt.Errorf("expanding `authentication`: %+v", err)
 			}
@@ -167,7 +168,7 @@ func (r ContainerAppConnectorResource) Create() sdk.ResourceFunc {
 			}
 
 			if model.SecretStore != nil {
-				serviceConnectorProperties.SecretStore = expandSecretStore(model.SecretStore)
+				serviceConnectorProperties.SecretStore = helpers.ExpandSecretStore(model.SecretStore)
 			}
 
 			if model.ClientType != "" {
@@ -239,8 +240,8 @@ func (r ContainerAppConnectorResource) flatten(metadata sdk.ResourceMetaData, id
 	state := ContainerAppConnectorResourceModel{
 		Name:             id.LinkerName,
 		ContainerAppId:   containerAppId.ID(),
-		TargetResourceId: flattenTargetService(props.TargetService),
-		AuthInfo:         flattenServiceConnectorAuthInfo(props.AuthInfo, pwd),
+		TargetResourceId: helpers.FlattenTargetService(props.TargetService),
+		AuthInfo:         helpers.FlattenServiceConnectorAuthInfo(props.AuthInfo, pwd),
 		Scope:            pointer.From(props.Scope),
 	}
 
@@ -253,7 +254,7 @@ func (r ContainerAppConnectorResource) flatten(metadata sdk.ResourceMetaData, id
 	}
 
 	if props.SecretStore != nil {
-		state.SecretStore = flattenSecretStore(*props.SecretStore)
+		state.SecretStore = helpers.FlattenSecretStore(*props.SecretStore)
 	}
 
 	if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, &containerAppConnectionIdentity{ScopedLinkerId: *id}); err != nil {
@@ -312,11 +313,11 @@ func (r ContainerAppConnectorResource) Update() sdk.ResourceFunc {
 			}
 
 			if d.HasChange("secret_store") {
-				linkerProps.SecretStore = pointer.To(links.SecretStore{KeyVaultId: expandSecretStore(state.SecretStore).KeyVaultId})
+				linkerProps.SecretStore = pointer.To(links.SecretStore{KeyVaultId: helpers.ExpandSecretStore(state.SecretStore).KeyVaultId})
 			}
 
 			if d.HasChange("authentication") {
-				authInfo, err := expandServiceConnectorAuthInfoForUpdate(state.AuthInfo)
+				authInfo, err := helpers.ExpandServiceConnectorAuthInfoForUpdate(state.AuthInfo)
 				if err != nil {
 					return fmt.Errorf("expanding `authentication`: %+v", err)
 				}
