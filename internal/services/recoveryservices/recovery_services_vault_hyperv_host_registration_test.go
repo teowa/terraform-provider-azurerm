@@ -1,4 +1,4 @@
-// Copyright IBM Corp. 2014, 2025
+// Copyright IBM Corp. 2014, 2026
 // SPDX-License-Identifier: MPL-2.0
 
 package recoveryservices_test
@@ -6,12 +6,13 @@ package recoveryservices_test
 import (
 	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/hashicorp/go-azure-helpers/lang/response"
-	"github.com/hashicorp/go-azure-sdk/resource-manager/recoveryservices/2024-01-01/vaults"
 	"github.com/hashicorp/go-azure-sdk/resource-manager/recoveryservices/2024-04-01/vaultcertificates"
+	"github.com/hashicorp/go-azure-sdk/resource-manager/recoveryservices/2025-08-01/vaults"
 	"github.com/hashicorp/go-azure-sdk/resource-manager/recoveryservicessiterecovery/2024-04-01/replicationfabrics"
 	"github.com/hashicorp/terraform-provider-azurerm/internal/clients"
 	"github.com/hashicorp/terraform-provider-azurerm/internal/services/recoveryservices/azuresdkhacks"
@@ -57,7 +58,7 @@ func (HyperVHostTestResource) generateHyperVHostRegistrationCert(callbackFunc fu
 
 		detail, ok := resp.Model.Properties.(vaultcertificates.ResourceCertificateAndAadDetails)
 		if !ok {
-			return fmt.Errorf("unexpected response type")
+			return errors.New("unexpected response type")
 		}
 
 		vaultId := vaults.NewVaultID(id.SubscriptionId, id.ResourceGroupName, id.VaultName)
@@ -143,11 +144,11 @@ type aadDetailsXMLModel struct {
 
 func flattenHostRegistrationKeyXMLModel(id vaultcertificates.CertificateId, vaultDetail *vaults.Vault, fabricDetails *replicationfabrics.Fabric, certDetails vaultcertificates.ResourceCertificateAndAadDetails) (string, error) {
 	if vaultDetail == nil {
-		return "", fmt.Errorf("vault was nil")
+		return "", errors.New("vault was nil")
 	}
 
 	if fabricDetails == nil {
-		return "", fmt.Errorf("fabric was nil")
+		return "", errors.New("fabric was nil")
 	}
 
 	xmlModel := hyperVHostRegistrationKeyXMLModel{

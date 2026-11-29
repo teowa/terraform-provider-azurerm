@@ -1,4 +1,4 @@
-// Copyright IBM Corp. 2014, 2025
+// Copyright IBM Corp. 2014, 2026
 // SPDX-License-Identifier: MPL-2.0
 
 package machinelearning_test
@@ -16,11 +16,11 @@ import (
 	"github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk"
 )
 
-type AIFoundry struct{}
+type AiFoundryResource struct{}
 
 func TestAccAIFoundry_basic(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_ai_foundry", "test")
-	r := AIFoundry{}
+	r := AiFoundryResource{}
 
 	data.ResourceTest(t, r, []acceptance.TestStep{
 		{
@@ -35,7 +35,7 @@ func TestAccAIFoundry_basic(t *testing.T) {
 
 func TestAccAIFoundry_requiresImport(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_ai_foundry", "test")
-	r := AIFoundry{}
+	r := AiFoundryResource{}
 
 	data.ResourceTest(t, r, []acceptance.TestStep{
 		{
@@ -50,7 +50,7 @@ func TestAccAIFoundry_requiresImport(t *testing.T) {
 
 func TestAccAIFoundry_complete(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_ai_foundry", "test")
-	r := AIFoundry{}
+	r := AiFoundryResource{}
 
 	data.ResourceTest(t, r, []acceptance.TestStep{
 		{
@@ -65,7 +65,7 @@ func TestAccAIFoundry_complete(t *testing.T) {
 
 func TestAccAIFoundry_update(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_ai_foundry", "test")
-	r := AIFoundry{}
+	r := AiFoundryResource{}
 
 	data.ResourceTest(t, r, []acceptance.TestStep{
 		{
@@ -87,7 +87,7 @@ func TestAccAIFoundry_update(t *testing.T) {
 
 func TestAccAIFoundry_encryptionWithSystemAssignedId(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_ai_foundry", "test")
-	r := AIFoundry{}
+	r := AiFoundryResource{}
 
 	data.ResourceTest(t, r, []acceptance.TestStep{
 		{
@@ -102,7 +102,7 @@ func TestAccAIFoundry_encryptionWithSystemAssignedId(t *testing.T) {
 
 func TestAccAIFoundry_encryptionWithUserAssignedId(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_ai_foundry", "test")
-	r := AIFoundry{}
+	r := AiFoundryResource{}
 
 	data.ResourceTest(t, r, []acceptance.TestStep{
 		{
@@ -115,7 +115,7 @@ func TestAccAIFoundry_encryptionWithUserAssignedId(t *testing.T) {
 	})
 }
 
-func (AIFoundry) Exists(ctx context.Context, clients *clients.Client, state *pluginsdk.InstanceState) (*bool, error) {
+func (AiFoundryResource) Exists(ctx context.Context, clients *clients.Client, state *pluginsdk.InstanceState) (*bool, error) {
 	id, err := workspaces.ParseWorkspaceID(state.ID)
 	if err != nil {
 		return nil, err
@@ -129,7 +129,7 @@ func (AIFoundry) Exists(ctx context.Context, clients *clients.Client, state *plu
 	return pointer.To(resp.Model != nil), nil
 }
 
-func (r AIFoundry) basic(data acceptance.TestData) string {
+func (r AiFoundryResource) basic(data acceptance.TestData) string {
 	return fmt.Sprintf(`
 provider "azurerm" {
   features {
@@ -144,7 +144,7 @@ provider "azurerm" {
 
 resource "azurerm_ai_foundry" "test" {
   name                = "acctestaihub-%[2]d"
-  location            = azurerm_ai_services.test.location
+  location            = azurerm_resource_group.test.location
   resource_group_name = azurerm_resource_group.test.name
   storage_account_id  = azurerm_storage_account.test.id
   key_vault_id        = azurerm_key_vault.test.id
@@ -156,7 +156,7 @@ resource "azurerm_ai_foundry" "test" {
 `, r.template(data), data.RandomInteger)
 }
 
-func (r AIFoundry) complete(data acceptance.TestData) string {
+func (r AiFoundryResource) complete(data acceptance.TestData) string {
 	return fmt.Sprintf(`
 provider "azurerm" {
   features {
@@ -195,7 +195,7 @@ resource "azurerm_user_assigned_identity" "test" {
 
 resource "azurerm_ai_foundry" "test" {
   name                = "acctestaihub-%[2]d"
-  location            = azurerm_ai_services.test.location
+  location            = azurerm_resource_group.test.location
   resource_group_name = azurerm_resource_group.test.name
   storage_account_id  = azurerm_storage_account.test.id
   key_vault_id        = azurerm_key_vault.test.id
@@ -226,7 +226,7 @@ resource "azurerm_ai_foundry" "test" {
 `, r.template(data), data.RandomInteger)
 }
 
-func (r AIFoundry) update(data acceptance.TestData) string {
+func (r AiFoundryResource) update(data acceptance.TestData) string {
 	return fmt.Sprintf(`
 provider "azurerm" {
   features {
@@ -270,7 +270,7 @@ resource "azurerm_user_assigned_identity" "test2" {
 
 resource "azurerm_ai_foundry" "test" {
   name                = "acctestaihub-%[2]d"
-  location            = azurerm_ai_services.test.location
+  location            = azurerm_resource_group.test.location
   resource_group_name = azurerm_resource_group.test.name
   storage_account_id  = azurerm_storage_account.test.id
   key_vault_id        = azurerm_key_vault.test.id
@@ -303,7 +303,7 @@ resource "azurerm_ai_foundry" "test" {
 `, r.template(data), data.RandomInteger)
 }
 
-func (r AIFoundry) encryptionWithUserAssignedId(data acceptance.TestData) string {
+func (r AiFoundryResource) encryptionWithUserAssignedId(data acceptance.TestData) string {
 	return fmt.Sprintf(`
 provider "azurerm" {
   features {
@@ -358,7 +358,7 @@ resource "azurerm_role_assignment" "test_kv" {
 
 resource "azurerm_ai_foundry" "test" {
   name                = "acctestaihub-%[2]d"
-  location            = azurerm_ai_services.test.location
+  location            = azurerm_resource_group.test.location
   resource_group_name = azurerm_resource_group.test.name
   storage_account_id  = azurerm_storage_account.test.id
   key_vault_id        = azurerm_key_vault.test.id
@@ -386,7 +386,7 @@ resource "azurerm_ai_foundry" "test" {
 `, r.template(data), data.RandomInteger)
 }
 
-func (r AIFoundry) encryptionWithSystemAssignedId(data acceptance.TestData) string {
+func (r AiFoundryResource) encryptionWithSystemAssignedId(data acceptance.TestData) string {
 	return fmt.Sprintf(`
 provider "azurerm" {
   features {
@@ -417,7 +417,7 @@ resource "azurerm_key_vault_key" "test" {
 
 resource "azurerm_ai_foundry" "test" {
   name                = "acctestaihub-%[2]d"
-  location            = azurerm_ai_services.test.location
+  location            = azurerm_resource_group.test.location
   resource_group_name = azurerm_resource_group.test.name
   storage_account_id  = azurerm_storage_account.test.id
   key_vault_id        = azurerm_key_vault.test.id
@@ -434,8 +434,8 @@ resource "azurerm_ai_foundry" "test" {
 `, r.template(data), data.RandomInteger)
 }
 
-func (AIFoundry) requiresImport(data acceptance.TestData) string {
-	template := AIFoundry{}.basic(data)
+func (AiFoundryResource) requiresImport(data acceptance.TestData) string {
+	template := AiFoundryResource{}.basic(data)
 	return fmt.Sprintf(`
 %s
 
@@ -453,7 +453,7 @@ resource "azurerm_ai_foundry" "import" {
 `, template)
 }
 
-func (AIFoundry) template(data acceptance.TestData) string {
+func (AiFoundryResource) template(data acceptance.TestData) string {
 	return fmt.Sprintf(`
 data "azurerm_client_config" "current" {}
 
@@ -463,10 +463,11 @@ resource "azurerm_resource_group" "test" {
 }
 
 resource "azurerm_key_vault" "test" {
-  name                = "acctestvault%[3]s"
-  location            = azurerm_resource_group.test.location
-  resource_group_name = azurerm_resource_group.test.name
-  tenant_id           = data.azurerm_client_config.current.tenant_id
+  name                       = "acctestvault%[3]s"
+  location                   = azurerm_resource_group.test.location
+  resource_group_name        = azurerm_resource_group.test.name
+  rbac_authorization_enabled = false
+  tenant_id                  = data.azurerm_client_config.current.tenant_id
 
   sku_name = "standard"
 
@@ -496,11 +497,5 @@ resource "azurerm_storage_account" "test" {
   account_replication_type = "LRS"
 }
 
-resource "azurerm_ai_services" "test" {
-  name                = "acctestaiservices-%[1]d"
-  location            = azurerm_resource_group.test.location
-  resource_group_name = azurerm_resource_group.test.name
-  sku_name            = "S0"
-}
 `, data.RandomInteger, data.Locations.Primary, data.RandomString)
 }

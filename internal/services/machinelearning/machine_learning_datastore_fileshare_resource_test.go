@@ -1,4 +1,4 @@
-// Copyright IBM Corp. 2014, 2025
+// Copyright IBM Corp. 2014, 2026
 // SPDX-License-Identifier: MPL-2.0
 
 package machinelearning_test
@@ -17,11 +17,11 @@ import (
 	"github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk"
 )
 
-type MachineLearningDataStoreFileShare struct{}
+type MachineLearningDatastoreFileshareResource struct{}
 
 func TestAccMachineLearningDataStoreFileShare_accountKey(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_machine_learning_datastore_fileshare", "test")
-	r := MachineLearningDataStoreFileShare{}
+	r := MachineLearningDatastoreFileshareResource{}
 
 	data.ResourceTest(t, r, []acceptance.TestStep{
 		{
@@ -36,7 +36,7 @@ func TestAccMachineLearningDataStoreFileShare_accountKey(t *testing.T) {
 
 func TestAccMachineLearningDataStoreFileShare_sasToken(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_machine_learning_datastore_fileshare", "test")
-	r := MachineLearningDataStoreFileShare{}
+	r := MachineLearningDatastoreFileshareResource{}
 
 	data.ResourceTest(t, r, []acceptance.TestStep{
 		{
@@ -51,7 +51,7 @@ func TestAccMachineLearningDataStoreFileShare_sasToken(t *testing.T) {
 
 func TestAccMachineLearningDataStoreFileShare_Update(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_machine_learning_datastore_fileshare", "test")
-	r := MachineLearningDataStoreFileShare{}
+	r := MachineLearningDatastoreFileshareResource{}
 
 	data.ResourceTest(t, r, []acceptance.TestStep{
 		{
@@ -73,7 +73,7 @@ func TestAccMachineLearningDataStoreFileShare_Update(t *testing.T) {
 
 func TestAccMachineLearningDataStoreFileShare_requiresImport(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_machine_learning_datastore_fileshare", "test")
-	r := MachineLearningDataStoreFileShare{}
+	r := MachineLearningDatastoreFileshareResource{}
 
 	data.ResourceTest(t, r, []acceptance.TestStep{
 		{
@@ -86,7 +86,7 @@ func TestAccMachineLearningDataStoreFileShare_requiresImport(t *testing.T) {
 	})
 }
 
-func (r MachineLearningDataStoreFileShare) Exists(ctx context.Context, client *clients.Client, state *pluginsdk.InstanceState) (*bool, error) {
+func (r MachineLearningDatastoreFileshareResource) Exists(ctx context.Context, client *clients.Client, state *pluginsdk.InstanceState) (*bool, error) {
 	dataStoreClient := client.MachineLearning.Datastore
 	id, err := datastore.ParseDataStoreID(state.ID)
 	if err != nil {
@@ -104,35 +104,33 @@ func (r MachineLearningDataStoreFileShare) Exists(ctx context.Context, client *c
 	return pointer.To(resp.Model.Properties != nil), nil
 }
 
-func (r MachineLearningDataStoreFileShare) fileShareAccountKey(data acceptance.TestData) string {
-	template := r.template(data)
+func (r MachineLearningDatastoreFileshareResource) fileShareAccountKey(data acceptance.TestData) string {
 	return fmt.Sprintf(`
-%s
+	%s
 
 resource "azurerm_storage_share" "test" {
-  name                 = "accfs%[2]d"
-  storage_account_name = azurerm_storage_account.test.name
-  quota                = 1
+  name               = "accfs%[2]d"
+  storage_account_id = azurerm_storage_account.test.id
+  quota              = 1
 }
 
 resource "azurerm_machine_learning_datastore_fileshare" "test" {
   name                 = "accdatastore%[2]d"
   workspace_id         = azurerm_machine_learning_workspace.test.id
-  storage_fileshare_id = azurerm_storage_share.test.resource_manager_id
+  storage_fileshare_id = azurerm_storage_share.test.id
   account_key          = azurerm_storage_account.test.primary_access_key
 }
-`, template, data.RandomInteger)
+`, r.template(data), data.RandomInteger)
 }
 
-func (r MachineLearningDataStoreFileShare) fileShareSas(data acceptance.TestData) string {
-	template := r.template(data)
+func (r MachineLearningDatastoreFileshareResource) fileShareSas(data acceptance.TestData) string {
 	return fmt.Sprintf(`
-%s
+	%s
 
 resource "azurerm_storage_share" "test" {
-  name                 = "accfs%[2]d"
-  storage_account_name = azurerm_storage_account.test.name
-  quota                = 1
+  name               = "accfs%[2]d"
+  storage_account_id = azurerm_storage_account.test.id
+  quota              = 1
 }
 
 data "azurerm_storage_account_sas" "test" {
@@ -173,18 +171,13 @@ data "azurerm_storage_account_sas" "test" {
 resource "azurerm_machine_learning_datastore_fileshare" "test" {
   name                    = "accdatastore%[2]d"
   workspace_id            = azurerm_machine_learning_workspace.test.id
-  storage_fileshare_id    = azurerm_storage_share.test.resource_manager_id
+  storage_fileshare_id    = azurerm_storage_share.test.id
   shared_access_signature = data.azurerm_storage_account_sas.test.sas
 }
-
-
-
-
-`, template, data.RandomInteger)
+`, r.template(data), data.RandomInteger)
 }
 
-func (r MachineLearningDataStoreFileShare) requiresImport(data acceptance.TestData) string {
-	template := r.fileShareAccountKey(data)
+func (r MachineLearningDatastoreFileshareResource) requiresImport(data acceptance.TestData) string {
 	return fmt.Sprintf(`
 %s
 
@@ -195,10 +188,10 @@ resource "azurerm_machine_learning_datastore_fileshare" "import" {
   account_key          = azurerm_machine_learning_datastore_fileshare.test.account_key
 }
 
-`, template)
+`, r.fileShareAccountKey(data))
 }
 
-func (r MachineLearningDataStoreFileShare) template(data acceptance.TestData) string {
+func (r MachineLearningDatastoreFileshareResource) template(data acceptance.TestData) string {
 	return fmt.Sprintf(`
 provider "azurerm" {
   features {
@@ -228,10 +221,11 @@ resource "azurerm_application_insights" "test" {
 }
 
 resource "azurerm_key_vault" "test" {
-  name                = "acctestvault%[3]s"
-  location            = azurerm_resource_group.test.location
-  resource_group_name = azurerm_resource_group.test.name
-  tenant_id           = data.azurerm_client_config.current.tenant_id
+  name                       = "acctestvault%[3]s"
+  location                   = azurerm_resource_group.test.location
+  resource_group_name        = azurerm_resource_group.test.name
+  rbac_authorization_enabled = false
+  tenant_id                  = data.azurerm_client_config.current.tenant_id
 
   sku_name = "standard"
 
