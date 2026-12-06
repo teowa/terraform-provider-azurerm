@@ -43,8 +43,12 @@ func resourceSubscriptionDelete(d *pluginsdk.ResourceData, meta any) error {
 
 	// Get subscription details for later
 	alias, err := aliasClient.AliasGet(ctx, *id)
-	if err != nil || alias.Model == nil || alias.Model.Properties == nil {
+	if err != nil {
 		return fmt.Errorf("could not read Alias %q for Subscription: %+v", id.AliasName, err)
+	}
+
+	if alias.Model == nil || alias.Model.Properties == nil {
+		return fmt.Errorf("could not read Alias %q for Subscription: `model` or `properties` was nil", id.AliasName)
 	}
 	subscriptionId := pointer.From(alias.Model.Properties.SubscriptionId)
 	locks.ByID(subscriptionId)
