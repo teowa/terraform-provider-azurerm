@@ -6,12 +6,11 @@ package cosmosdb_account
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
-	"fmt"
 	"github.com/hashicorp/go-azure-sdk/resource-manager/cosmosdb/2024-08-15/cosmosdb"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-provider-azurerm/internal/services/cosmos/resources/cosmosdb_account/migration"
 	"github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk"
 )
@@ -38,31 +37,33 @@ func RegisterResource() *pluginsdk.Resource {
 
 			pluginsdk.CustomizeDiffShim(func(ctx context.Context, diff *pluginsdk.ResourceDiff, v any) error {
 				kind := diff.Get("kind").(string)
-				// The Cosmos DB service no longer accepts `EnableAnalyticalStorage: true` during account
-				// creation for SQL API accounts which is `kind = "GlobalDocumentDB"` (returns `BadRequest:
-				// Enabling Analytical Storage during account creation is no longer supported`).
-				// Existing accounts that already have it enabled continue to work, so this guard only
-				// fires on creation for `kind = "GlobalDocumentDB"`.
-				if diff.Id() == "" && diff.Get("analytical_storage_enabled").(bool) &&
-					strings.EqualFold(kind, string(cosmosdb.DatabaseAccountKindGlobalDocumentDB)) {
+				if !strings.EqualFold(kind, string(cosmosdb.DatabaseAccountKindGlobalDocumentDB)) {
+					return nil
+				}
+
+				rawConfig := diff.GetRawConfig()
+				if rawConfig.IsNull() || !rawConfig.IsKnown() {
+					return nil
+				}
+				enabled := rawConfig.GetAttr("analytical_storage_enabled")
+				if enabled.IsNull() || !enabled.IsKnown() || !enabled.True() {
+					return nil
+				}
+
+				// Azure no longer allows enabling analytical storage on SQL API accounts,
+				// but accounts that already have it enabled can continue to use it.
+				if diff.Id() == "" {
 					return fmt.Errorf("`analytical_storage_enabled` cannot be set to `true` when creating a new `azurerm_cosmosdb_account` with `kind = %q`", kind)
 				}
 
-				// The Cosmos DB service also rejects enabling Analytical Storage / Synapse Link on an
-				// existing SQL API account (`kind = "GlobalDocumentDB"`), so block the `false` -> `true`
-				// transition during update. Accounts that already have it enabled keep working, and
-				// other kinds are unaffected.
-				if diff.Id() != "" &&
-					strings.EqualFold(kind, string(cosmosdb.DatabaseAccountKindGlobalDocumentDB)) {
-					oldVal, newVal := diff.GetChange("analytical_storage_enabled")
-					if !oldVal.(bool) && newVal.(bool) {
-						return fmt.Errorf("`analytical_storage_enabled` cannot be changed from `false` to `true` on an existing `azurerm_cosmosdb_account` with `kind = %q`", kind)
-					}
+				oldVal, newVal := diff.GetChange("analytical_storage_enabled")
+				if !oldVal.(bool) && newVal.(bool) {
+					return fmt.Errorf("`analytical_storage_enabled` cannot be changed from `false` to `true` on an existing `azurerm_cosmosdb_account` with `kind = %q`", kind)
 				}
 				return nil
 			}),
 
-			pluginsdk.ForceNewIf("capabilities", func(ctx context.Context, d *schema.ResourceDiff, meta any) bool {
+			pluginsdk.ForceNewIf("capabilities", func(ctx context.Context, d *pluginsdk.ResourceDiff, meta any) bool {
 				kind := d.Get("kind").(string)
 				old, new := d.GetChange("capabilities")
 
