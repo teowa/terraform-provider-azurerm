@@ -79,7 +79,7 @@ func (r Resource) Update() sdk.ResourceFunc {
 			}
 
 			if err := client.CreateOrUpdateThenPoll(ctx, *id, *existing.Model); err != nil {
-				return fmt.Errorf("updating %s: %+v", id, err)
+				return fmt.Errorf("updating table: %s: %+v", id.TableName, err)
 			}
 
 			return nil
