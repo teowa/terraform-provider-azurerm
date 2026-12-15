@@ -125,6 +125,22 @@ func postgresqlFlexibleServerSchema() map[string]*pluginsdk.Schema {
 			Default:     false,
 		},
 
+		"auto_grow_increment_percent": {
+			Type:     pluginsdk.TypeInt,
+			Optional: true,
+			// NOTE: O+C - Leave Azure's storage growth increment unchanged when not configured.
+			Computed:     true,
+			ValidateFunc: validation.IntBetween(1, 100),
+		},
+
+		"auto_grow_maximum_threshold_in_megabytes": {
+			Type:     pluginsdk.TypeInt,
+			Optional: true,
+			// NOTE: O+C - Leave Azure's storage growth limit unchanged when not configured.
+			Computed:     true,
+			ValidateFunc: validation.IntBetween(1, 67108864),
+		},
+
 		"storage_mb": {
 			Description:  "The max storage allowed for the PostgreSQL Flexible Server.",
 			Type:         pluginsdk.TypeInt,
@@ -293,6 +309,20 @@ func postgresqlFlexibleServerSchema() map[string]*pluginsdk.Schema {
 			Optional:     true,
 			Computed:     true, // azignore:AZS007 - pre-existing violation
 			ValidateFunc: validation.IntBetween(7, 35),
+		},
+
+		"fips_mode_enabled": {
+			Type:     pluginsdk.TypeBool,
+			Optional: true,
+			// NOTE: O+C - Preserve the FIPS mode of existing servers unless explicitly configured.
+			Computed: true,
+		},
+
+		"immutable_backup_enabled": {
+			Type:     pluginsdk.TypeBool,
+			Optional: true,
+			// NOTE: O+C - Preserve backup immutability on existing servers unless explicitly configured.
+			Computed: true,
 		},
 
 		"geo_redundant_backup_enabled": {

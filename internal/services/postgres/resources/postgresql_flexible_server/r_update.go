@@ -145,9 +145,9 @@ func resourcePostgresqlFlexibleServerUpdate(d *pluginsdk.ResourceData, meta any)
 		parameters.Properties.AuthConfig = expandFlexibleServerAuthConfigForPatch(d.Get("authentication").([]any))
 	}
 
-	if d.HasChanges("auto_grow_enabled", "storage_mb", "storage_tier", "storage_iops", "storage_throughput") {
+	if d.HasChanges("auto_grow_enabled", "auto_grow_increment_percent", "auto_grow_maximum_threshold_in_megabytes", "storage_mb", "storage_tier", "storage_iops", "storage_throughput") {
 		// TODO remove the additional update after https://github.com/Azure/azure-rest-api-specs/issues/22867 is fixed
-		storage := expandArmServerStorage(d)
+		storage := expandArmServerStorage(d, true)
 
 		storageUpdateParameters := servers.ServerForPatch{
 			Properties: &servers.ServerPropertiesForPatch{
@@ -156,12 +156,16 @@ func resourcePostgresqlFlexibleServerUpdate(d *pluginsdk.ResourceData, meta any)
 		}
 
 		if err := client.UpdateThenPoll(ctx, *id, storageUpdateParameters); err != nil {
-			return fmt.Errorf("updating `auto_grow_enabled` / `storage_mb` for %s: %+v", *id, err)
+			return fmt.Errorf("updating storage for %s: %+v", *id, err)
 		}
 	}
 
-	if d.HasChange("backup_retention_days") {
+	if d.HasChanges("backup_retention_days", "immutable_backup_enabled") {
 		parameters.Properties.Backup = expandArmServerBackupForPatch(d)
+	}
+
+	if d.HasChange("fips_mode_enabled") {
+		parameters.Properties.FipsMode = expandFipsMode(d.Get("fips_mode_enabled").(bool))
 	}
 
 	if d.HasChange("maintenance_window") {

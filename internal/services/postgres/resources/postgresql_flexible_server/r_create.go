@@ -111,7 +111,7 @@ func resourcePostgresqlFlexibleServerCreate(d *pluginsdk.ResourceData, meta any)
 		return fmt.Errorf("expanding `sku_name` for %s: %+v", id, err)
 	}
 
-	storage := expandArmServerStorage(d)
+	storage := expandArmServerStorage(d, false)
 	var storageMb int
 
 	if storage.StorageSizeGB == nil || *storage.StorageSizeGB == 0 {
@@ -142,6 +142,10 @@ func resourcePostgresqlFlexibleServerCreate(d *pluginsdk.ResourceData, meta any)
 		},
 		Sku:  sku,
 		Tags: tags.Expand(d.Get("tags").(map[string]any)),
+	}
+
+	if config := d.GetRawConfig(); config.IsKnown() && !config.IsNull() && !config.GetAttr("fips_mode_enabled").IsNull() {
+		parameters.Properties.FipsMode = expandFipsMode(d.Get("fips_mode_enabled").(bool))
 	}
 
 	if v, ok := d.GetOk("administrator_login"); ok && v.(string) != "" {

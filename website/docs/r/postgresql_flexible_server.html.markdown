@@ -108,6 +108,16 @@ The following arguments are supported:
 
 * `authentication` - (Optional) An `authentication` block as defined below.
 
+* `auto_grow_enabled` - (Optional) Is the storage auto grow for PostgreSQL Flexible Server enabled? Defaults to `false`.
+
+~> **Note:** `auto_grow_enabled` is not supported when `storage_type` is `PremiumV2_LRS`.
+
+* `auto_grow_increment_percent` - (Optional) The percentage by which allocated storage increases during an automatic growth operation. Possible values range between `1` and `100`.
+
+* `auto_grow_maximum_threshold_in_megabytes` - (Optional) The maximum allocated storage size in megabytes that automatic growth can reach. Possible values range between `1` and `67108864`.
+
+~> **Note:** Azure requires this threshold to be at least the current or requested storage size.
+
 * `backup_retention_days` - (Optional) The backup retention days for the PostgreSQL Flexible Server. Possible values are between `7` and `35` days.
 
 * `customer_managed_key` - (Optional) A `customer_managed_key` block as defined below. Changing this forces a new resource to be created.
@@ -119,6 +129,8 @@ The following arguments are supported:
 * `cluster` - (Optional) A `cluster` block as defined below.
 
 * `delegated_subnet_id` - (Optional) The ID of the virtual network subnet to create the PostgreSQL Flexible Server. The provided subnet should not have any other resource deployed in it and this subnet will be delegated to the PostgreSQL Flexible Server, if not already delegated. Changing this forces a new PostgreSQL Flexible Server to be created.
+
+* `fips_mode_enabled` - (Optional) Whether `fips mode` (Federal Information Processing Standards) is enabled.
 
 * `private_dns_zone_id` - (Optional) The ID of the private DNS zone to create the PostgreSQL Flexible Server.
 
@@ -132,6 +144,8 @@ The following arguments are supported:
 
 * `identity` - (Optional) An `identity` block as defined below.
 
+* `immutable_backup_enabled` - (Optional) Whether `immutable backup` is enabled.
+
 * `maintenance_window` - (Optional) A `maintenance_window` block as defined below.
 
 * `point_in_time_restore_time_in_utc` - (Optional) The point in time to restore from `source_server_id` when `create_mode` is `GeoRestore`, `PointInTimeRestore`. Changing this forces a new PostgreSQL Flexible Server to be created.
@@ -143,10 +157,6 @@ The following arguments are supported:
 * `sku_name` - (Optional) The SKU Name for the PostgreSQL Flexible Server. The name of the SKU, follows the `tier` + `name` pattern (e.g. `B_Standard_B1ms`, `B_Standard_B2ats_v2`, `GP_Standard_D2s_v3`, `GP_Standard_D4s_v6`, `MO_Standard_E4s_v3`).
 
 * `source_server_id` - (Optional) The resource ID of the source PostgreSQL Flexible Server to be restored. Required when `create_mode` is `GeoRestore`, `PointInTimeRestore` or `Replica`. Changing this forces a new PostgreSQL Flexible Server to be created.
-
-* `auto_grow_enabled` - (Optional) Is the storage auto grow for PostgreSQL Flexible Server enabled? Defaults to `false`.
-
-~> **Note:** `auto_grow_enabled` is not supported when `storage_type` is `PremiumV2_LRS`.
 
 * `storage_mb` - (Optional) The max storage allowed for the PostgreSQL Flexible Server.
 

@@ -82,7 +82,13 @@ func resourcePostgresqlFlexibleServerRead(d *pluginsdk.ResourceData, meta any) e
 				return fmt.Errorf("setting `maintenance_window`: %+v", err)
 			}
 
+			d.Set("fips_mode_enabled", pointer.From(props.FipsMode) == servers.FipsModeEnabled)
+
+			var autoGrowIncrementPercent, autoGrowMaxThresholdMb *int64
 			if storage := props.Storage; storage != nil {
+				autoGrowIncrementPercent = storage.AutoGrowIncrementPercent
+				autoGrowMaxThresholdMb = storage.AutoGrowMaxThresholdMb
+
 				if storage.AutoGrow != nil {
 					d.Set("auto_grow_enabled", *storage.AutoGrow == servers.StorageAutoGrowEnabled)
 				}
@@ -108,7 +114,12 @@ func resourcePostgresqlFlexibleServerRead(d *pluginsdk.ResourceData, meta any) e
 				}
 			}
 
+			d.Set("auto_grow_increment_percent", autoGrowIncrementPercent)
+			d.Set("auto_grow_maximum_threshold_in_megabytes", autoGrowMaxThresholdMb)
+
+			immutableBackupEnabled := false
 			if backup := props.Backup; backup != nil {
+				immutableBackupEnabled = pointer.From(backup.ImmutableBackup) == servers.ImmutableBackupEnabled
 				d.Set("backup_retention_days", backup.BackupRetentionDays)
 
 				geoRedundantBackup := false
@@ -117,6 +128,7 @@ func resourcePostgresqlFlexibleServerRead(d *pluginsdk.ResourceData, meta any) e
 				}
 				d.Set("geo_redundant_backup_enabled", geoRedundantBackup)
 			}
+			d.Set("immutable_backup_enabled", immutableBackupEnabled)
 
 			if err := d.Set("high_availability", flattenFlexibleServerHighAvailability(props.HighAvailability)); err != nil {
 				return fmt.Errorf("setting `high_availability`: %+v", err)

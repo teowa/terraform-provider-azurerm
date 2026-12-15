@@ -50,7 +50,7 @@ func expandArmServerMaintenanceWindow(input []any) *servers.MaintenanceWindowFor
 	return &maintenanceWindow
 }
 
-func expandArmServerStorage(d *pluginsdk.ResourceData) *servers.Storage {
+func expandArmServerStorage(d *pluginsdk.ResourceData, isUpdate bool) *servers.Storage {
 	storage := servers.Storage{}
 
 	autoGrow := servers.StorageAutoGrowDisabled
@@ -58,6 +58,18 @@ func expandArmServerStorage(d *pluginsdk.ResourceData) *servers.Storage {
 		autoGrow = servers.StorageAutoGrowEnabled
 	}
 	storage.AutoGrow = &autoGrow
+
+	if !isUpdate || d.HasChange("auto_grow_increment_percent") {
+		if v, ok := d.GetOk("auto_grow_increment_percent"); ok {
+			storage.AutoGrowIncrementPercent = pointer.To(int64(v.(int)))
+		}
+	}
+
+	if !isUpdate || d.HasChange("auto_grow_maximum_threshold_in_megabytes") {
+		if v, ok := d.GetOk("auto_grow_maximum_threshold_in_megabytes"); ok {
+			storage.AutoGrowMaxThresholdMb = pointer.To(int64(v.(int)))
+		}
+	}
 
 	if v, ok := d.GetOk("storage_mb"); ok {
 		storage.StorageSizeGB = pointer.To(int64(v.(int) / 1024))
@@ -87,6 +99,10 @@ func expandArmServerBackup(d *pluginsdk.ResourceData) *servers.Backup {
 		backup.BackupRetentionDays = pointer.To(int64(v.(int)))
 	}
 
+	if config := d.GetRawConfig(); config.IsKnown() && !config.IsNull() && !config.GetAttr("immutable_backup_enabled").IsNull() {
+		backup.ImmutableBackup = expandImmutableBackup(d.Get("immutable_backup_enabled").(bool))
+	}
+
 	geoRedundantEnabled := servers.GeographicallyRedundantBackupDisabled
 	if geoRedundantBackupEnabled := d.Get("geo_redundant_backup_enabled").(bool); geoRedundantBackupEnabled {
 		geoRedundantEnabled = servers.GeographicallyRedundantBackupEnabled
@@ -100,18 +116,37 @@ func expandArmServerBackup(d *pluginsdk.ResourceData) *servers.Backup {
 func expandArmServerBackupForPatch(d *pluginsdk.ResourceData) *servers.BackupForPatch {
 	backup := servers.BackupForPatch{}
 
-	if v, ok := d.GetOk("backup_retention_days"); ok {
-		backup.BackupRetentionDays = pointer.To(int64(v.(int)))
+	if d.HasChange("backup_retention_days") {
+		if v, ok := d.GetOk("backup_retention_days"); ok {
+			backup.BackupRetentionDays = pointer.To(int64(v.(int)))
+		}
+
+		geoRedundantEnabled := servers.GeographicallyRedundantBackupDisabled
+		if d.Get("geo_redundant_backup_enabled").(bool) {
+			geoRedundantEnabled = servers.GeographicallyRedundantBackupEnabled
+		}
+		backup.GeoRedundantBackup = &geoRedundantEnabled
 	}
 
-	geoRedundantEnabled := servers.GeographicallyRedundantBackupDisabled
-	if geoRedundantBackupEnabled := d.Get("geo_redundant_backup_enabled").(bool); geoRedundantBackupEnabled {
-		geoRedundantEnabled = servers.GeographicallyRedundantBackupEnabled
+	if d.HasChange("immutable_backup_enabled") {
+		backup.ImmutableBackup = expandImmutableBackup(d.Get("immutable_backup_enabled").(bool))
 	}
-
-	backup.GeoRedundantBackup = &geoRedundantEnabled
 
 	return &backup
+}
+
+func expandImmutableBackup(enabled bool) *servers.ImmutableBackup {
+	if enabled {
+		return pointer.To(servers.ImmutableBackupEnabled)
+	}
+	return pointer.To(servers.ImmutableBackupDisabled)
+}
+
+func expandFipsMode(enabled bool) *servers.FipsMode {
+	if enabled {
+		return pointer.To(servers.FipsModeEnabled)
+	}
+	return pointer.To(servers.FipsModeDisabled)
 }
 
 func expandFlexibleServerSku(name string) (*servers.Sku, error) {

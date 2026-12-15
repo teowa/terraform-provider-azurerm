@@ -534,6 +534,35 @@ func TestAccPostgresqlFlexibleServer_autoGrowEnabled(t *testing.T) {
 	})
 }
 
+func TestAccPostgresqlFlexibleServer_backupFipsAndAutoGrowSettings(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azurerm_postgresql_flexible_server", "test")
+	r := PostgresqlFlexibleServerResource{}
+
+	data.ResourceTest(t, r, []acceptance.TestStep{
+		{
+			Config: r.backupFipsAndAutoGrowSettings(data, false, true, 20, 1048576),
+			Check: acceptance.ComposeTestCheckFunc(
+				check.That(data.ResourceName).ExistsInAzure(r),
+				check.That(data.ResourceName).Key("immutable_backup_enabled").HasValue("false"),
+				check.That(data.ResourceName).Key("fips_mode_enabled").HasValue("true"),
+				check.That(data.ResourceName).Key("auto_grow_increment_percent").HasValue("20"),
+				check.That(data.ResourceName).Key("auto_grow_maximum_threshold_in_megabytes").HasValue("1048576"),
+			),
+		},
+		{
+			Config: r.backupFipsAndAutoGrowSettings(data, true, false, 30, 2097152),
+			Check: acceptance.ComposeTestCheckFunc(
+				check.That(data.ResourceName).ExistsInAzure(r),
+				check.That(data.ResourceName).Key("immutable_backup_enabled").HasValue("true"),
+				check.That(data.ResourceName).Key("fips_mode_enabled").HasValue("false"),
+				check.That(data.ResourceName).Key("auto_grow_increment_percent").HasValue("30"),
+				check.That(data.ResourceName).Key("auto_grow_maximum_threshold_in_megabytes").HasValue("2097152"),
+			),
+		},
+		data.ImportStep("administrator_password", "create_mode"),
+	})
+}
+
 func TestAccPostgresqlFlexibleServer_invalidStorageTier(t *testing.T) {
 	data := acceptance.BuildTestData(t, "azurerm_postgresql_flexible_server", "test")
 	r := PostgresqlFlexibleServerResource{}
@@ -1840,6 +1869,28 @@ resource "azurerm_postgresql_flexible_server" "test" {
   zone                   = "2"
 }
 `, r.template(data), data.RandomInteger, autoGrowEnabled)
+}
+
+func (r PostgresqlFlexibleServerResource) backupFipsAndAutoGrowSettings(data acceptance.TestData, immutableBackupEnabled, fipsModeEnabled bool, incrementPercent, maxThresholdMb int) string {
+	return fmt.Sprintf(`
+%s
+
+resource "azurerm_postgresql_flexible_server" "test" {
+  name                                     = "acctest-fs-%d"
+  resource_group_name                      = azurerm_resource_group.test.name
+  location                                 = azurerm_resource_group.test.location
+  administrator_login                      = "adminTerraform"
+  administrator_password                   = "QAZwsx123"
+  version                                  = "16"
+  sku_name                                 = "GP_Standard_D2ads_v5"
+  storage_mb                               = 32768
+  immutable_backup_enabled                 = %t
+  fips_mode_enabled                        = %t
+  auto_grow_enabled                        = true
+  auto_grow_increment_percent              = %d
+  auto_grow_maximum_threshold_in_megabytes = %d
+}
+`, r.template(data), data.RandomInteger, immutableBackupEnabled, fipsModeEnabled, incrementPercent, maxThresholdMb)
 }
 
 func (r PostgresqlFlexibleServerResource) invalidStorageTier(data acceptance.TestData) string {
