@@ -6,9 +6,11 @@ package horizondb_firewall_rule
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/netip"
 	"regexp"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hashicorp/go-azure-helpers/resourcemanager/commonschema"
 	"github.com/hashicorp/go-azure-sdk/resource-manager/horizondb/2026-10-01-preview/firewallrules"
@@ -44,6 +46,18 @@ func (Resource) Arguments() map[string]*pluginsdk.Schema {
 			Type:         pluginsdk.TypeString,
 			Required:     true,
 			ValidateFunc: validation.IsIPv4Address,
+		},
+
+		"description": {
+			Description: "The description of the HorizonDB Firewall Rule.",
+			Type:        pluginsdk.TypeString,
+			Optional:    true,
+			ValidateFunc: func(value any, key string) ([]string, []error) {
+				if utf8.RuneCountInString(value.(string)) > 1024 {
+					return nil, []error{fmt.Errorf("`%s` must be at most 1024 characters", key)}
+				}
+				return nil, nil
+			},
 		},
 	}
 }

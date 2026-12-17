@@ -52,6 +52,10 @@ func (Resource) Update() sdk.ResourceFunc {
 				payload.Properties.EndIPAddress = state.EndIpAddress
 			}
 
+			if metadata.ResourceData.HasChange("description") {
+				payload.Properties.Description = pointer.To(state.Description)
+			}
+
 			if err := client.CreateOrReplaceThenPoll(ctx, *id, payload); err != nil {
 				return fmt.Errorf("updating %s: %+v", id, err)
 			}

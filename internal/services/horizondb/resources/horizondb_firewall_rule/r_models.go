@@ -8,6 +8,7 @@ type HorizondbFirewallRuleResourceModel struct {
 	HorizondbPoolId string `tfschema:"horizondb_pool_id"`
 	EndIpAddress    string `tfschema:"end_ip_address"`
 	StartIpAddress  string `tfschema:"start_ip_address"`
+	Description     string `tfschema:"description"`
 }
 
 func (Resource) ModelObject() any {

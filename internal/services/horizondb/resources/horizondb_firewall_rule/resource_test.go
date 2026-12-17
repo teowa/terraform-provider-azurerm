@@ -111,6 +111,7 @@ resource "azurerm_horizondb_firewall_rule" "test" {
   horizondb_pool_id = azurerm_horizondb_cluster.test.read_write_pool[0].id
   start_ip_address  = "192.0.2.10"
   end_ip_address    = "192.0.2.20"
+  description       = "Allow the application subnet"
 }
 `, HorizondbClusterResource{}.basic(data), data.RandomInteger)
 }

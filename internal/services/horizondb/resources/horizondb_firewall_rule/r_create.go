@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/hashicorp/go-azure-helpers/lang/pointer"
 	"github.com/hashicorp/go-azure-helpers/lang/response"
 	"github.com/hashicorp/go-azure-sdk/resource-manager/horizondb/2026-10-01-preview/firewallrules"
 	"github.com/hashicorp/terraform-provider-azurerm/internal/features"
@@ -58,6 +59,7 @@ func expandHorizondbFirewallRule(state HorizondbFirewallRuleResourceModel) firew
 		Properties: &firewallrules.FirewallRuleProperties{
 			StartIPAddress: state.StartIpAddress,
 			EndIPAddress:   state.EndIpAddress,
+			Description:    pointer.ToOrNil(state.Description),
 		},
 	}
 }

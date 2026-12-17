@@ -6,6 +6,7 @@ package horizondb_firewall_rule
 import (
 	"fmt"
 
+	"github.com/hashicorp/go-azure-helpers/lang/pointer"
 	"github.com/hashicorp/go-azure-sdk/resource-manager/horizondb/2026-10-01-preview/firewallrules"
 	"github.com/hashicorp/terraform-provider-azurerm/internal/sdk"
 	"github.com/hashicorp/terraform-provider-azurerm/internal/tf/pluginsdk"
@@ -21,6 +22,7 @@ func (Resource) flatten(metadata sdk.ResourceMetaData, id *firewallrules.Firewal
 		HorizondbPoolId: firewallrules.NewPoolID(id.SubscriptionId, id.ResourceGroupName, id.ClusterName, id.PoolName).ID(),
 		StartIpAddress:  model.Properties.StartIPAddress,
 		EndIpAddress:    model.Properties.EndIPAddress,
+		Description:     pointer.From(model.Properties.Description),
 	}
 
 	if err := pluginsdk.SetResourceIdentityData(metadata.ResourceData, id); err != nil {
